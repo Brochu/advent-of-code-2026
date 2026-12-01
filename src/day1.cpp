@@ -1,8 +1,8 @@
+#include <algorithm>
 #include <stdio.h>
 
 #include "darray.hpp"
 #include "hasht.hpp"
-#include "heap.hpp"
 #include "day.hpp"
 #include "parse.hpp"
 #include "timer.hpp"
@@ -17,58 +17,46 @@ const char in[] = {
 #endif
 strview input { in, strlen(in) };
 
-struct heap_entry {
-    int value;
-    int count;
+struct entry {
+    i32 value;
+    i32 count;
     
-    bool operator<(const heap_entry &other);
+    bool operator<(const entry &other) const;
 };
 
-bool heap_entry::operator<(const heap_entry &other) {
+bool entry::operator<(const entry &other) const{
     return this->count < other.count;
 }
 
 i32 solve(char p1[ANS_SIZE], char p2[ANS_SIZE]) {
     u64 start = time_get_counter();
     
-    hash_table<int, int> counts = hash_table<int, int>::init(64);
-    strview *list = arr_init<strview>();
-    sv_split(input, sv("\n"), &list);
-    
-    for (int i = 0; i < arr_size(list); i++) {
-        int value = atoi(list[i].ptr); // This ONLY works because the input is one int per line, should have a way to copy a string out of a view for c-style calls
-
-        int count = 1;
-        if (counts.has(value)) {
-            count = *counts.get(value);
-        }
-        counts.put(value, ++count);
-    }
-    
-    heap_entry *h1 = arr_init<heap_entry>();
-    heap_entry *h2 = arr_init<heap_entry>();
-    for (int i = 0; i < counts.cap; i++) {
-        if (counts.used[i]) {
-            int value = counts.keys[i];
-            int count = counts.values[i];
-            heap_push(&h1, { value, -1 * count });
-            heap_push(&h2, { value, count });
+    hash_table<i64, u64> mapping = hash_table<i64, u64>::init(64);
+    entry *entries = arr_init<entry>();
+    i64 value = 0;
+    while(sv_next_int(&input, &value)) {
+        u64 *pos = mapping.get(value);
+        if (pos) {
+            entries[*pos].count++;
+        } else {
+            mapping.put(value, arr_size(entries));
+            arr_push(&entries, { (i32)value, 1 });
         }
     }
     
-    heap_entry f1 = heap_pop(h1);
-    heap_entry s1 = heap_pop(h1);
-    heap_entry t1 = heap_pop(h1);
-
-    heap_entry f2 = heap_pop(h2);
-    heap_entry s2 = heap_pop(h2);
-    heap_entry t2 = heap_pop(h2);
+    std::sort(entries, entries + arr_size(entries));
+    entry part1[3];
+    entry part2[3];
+    for (int i = 0; i < 3; i++) {
+        part1[i] = entries[arr_size(entries) - i - 1];
+        part2[i] = entries[i];
+    }
     
     u64 end = time_get_counter();
     f64 secs = time_elapsed_seconds(start, end);
     printf("Time spent: %.3lf ms\n", secs * 1000.0);
 
-    print_res(p1, "%i", f1.value * s1.value * t1.value);
-    print_res(p2, "%i", f2.value * s2.value * t2.value);
+    print_res(p1, "%i", part1[0].value * part1[1].value * part1[2].value);
+    print_res(p2, "%i", part2[0].value * part2[1].value * part2[2].value);
     return 0;
 }

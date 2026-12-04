@@ -17,6 +17,10 @@ inline u64 hash(u64 key) {
     key ^= key >> 31;
     return key;
 }
+// Mixes h into seed. Order matters: hash_combine(a, b) != hash_combine(b, a).
+inline u64 hash_combine(u64 seed, u64 h) {
+    return hash(seed ^ (h + 0x9e3779b97f4a7c15ull + (seed << 6) + (seed >> 2)));
+}
 inline u64 hash(strview key) {
     u64 h = 0xcbf29ce484222325ull;
     for (u64 i = 0; i < key.len; i++) {

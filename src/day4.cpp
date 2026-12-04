@@ -1,10 +1,8 @@
-#include <algorithm>
 #include <cstdio>
 #include <cstring>
 
 #include "darray.hpp"
 #include "day.hpp"
-#include "hasht.hpp"
 #include "parse.hpp"
 #include "timer.hpp"
 #include "types.hpp"
@@ -46,7 +44,7 @@ bool can_print(strview barcode, i32 period) {
         
         for (i32 j = i + period; j < barcode.len; j += period) {
             char s = barcode.ptr[j];
-            if (f != '?' && s != '?' && f != barcode.ptr[j]) {
+            if (f != '?' && s != '?' && f != s) {
                 return false;
             }
             if (f == '?') {
@@ -96,6 +94,8 @@ i32 solve(char p1[ANS_SIZE], char p2[ANS_SIZE]) {
             break;
         }
     }
+
+    arr_free(whole);
     
     u64 end = time_get_counter();
     f64 secs = time_elapsed_seconds(start, end);

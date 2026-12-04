@@ -1,8 +1,8 @@
 #pragma once
 
-#include <assert.h>
 #include <bit>
-#include <stdlib.h>
+#include <cassert>
+#include <cstdlib>
 
 #include "grid.hpp"
 #include "parse.hpp"

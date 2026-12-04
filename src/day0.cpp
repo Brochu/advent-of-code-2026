@@ -1,4 +1,4 @@
-#include <stdio.h>
+#include <cstdio>
 
 #include "darray.hpp"
 #include "day.hpp"
@@ -6,9 +6,13 @@
 #include "timer.hpp"
 #include "types.hpp"
 
-char in[] = {
+#ifdef TEST
+const char *in = "";
+#else
+const char in[] = {
     #include "../inputs/day0.inc"
 };
+#endif
 strview input { in, strlen(in) };
 
 i32 solve(char p1[ANS_SIZE], char p2[ANS_SIZE]) {

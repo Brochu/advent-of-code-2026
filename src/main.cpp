@@ -1,6 +1,6 @@
 #include <cassert>
-#include <stdio.h>
-#include <stdlib.h>
+#include <cstdio>
+#include <cstdlib>
 #include <windows.h>
 
 #include "darray.hpp"

@@ -1,6 +1,6 @@
 #pragma once
 
-#include <assert.h>
+#include <cassert>
 #include "types.hpp"
 
 inline i64 mod_floor(i64 a, i64 m) {

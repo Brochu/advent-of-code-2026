@@ -1,8 +1,8 @@
 #pragma once
 
-#include <assert.h>
-#include <stdlib.h>
-#include <string.h>
+#include <cassert>
+#include <cstdlib>
+#include <cstring>
 #include <type_traits>
 
 #include "types.hpp"

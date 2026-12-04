@@ -2,7 +2,6 @@
 
 #include <cstring>
 
-#include "darray.hpp"
 #include "types.hpp"
 
 struct strview {

@@ -1,7 +1,8 @@
 #include <algorithm>
+#include <cassert>
 #include <cstdio>
+#include <cstring>
 
-#include "darray.hpp"
 #include "day.hpp"
 #include "math.hpp"
 #include "parse.hpp"

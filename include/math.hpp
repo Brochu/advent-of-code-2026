@@ -8,8 +8,21 @@ inline i64 mod_floor(i64 a, i64 m) {
     return ((a % m) + m) % m;
 }
 inline i64 gcd(i64 a, i64 b) {
+    if (a < 0) a = -a;
+    if (b < 0) b = -b;
+    while (b != 0) {
+        i64 t = a % b;
+        a = b;
+        b = t;
+    }
+    return a;
 }
 inline i64 lcm(i64 a, i64 b) {
+    if (a == 0 || b == 0) {
+        return 0;
+    }
+    i64 res = (a / gcd(a, b)) * b;
+    return res < 0 ? -res : res;
 }
 inline i64 ipow(i64 base, i64 exp) {
     assert(exp >= 0);

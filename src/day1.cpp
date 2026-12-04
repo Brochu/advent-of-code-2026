@@ -1,9 +1,10 @@
 #include <algorithm>
 #include <cstdio>
+#include <cstring>
 
 #include "darray.hpp"
-#include "hasht.hpp"
 #include "day.hpp"
+#include "hasht.hpp"
 #include "parse.hpp"
 #include "timer.hpp"
 #include "types.hpp"

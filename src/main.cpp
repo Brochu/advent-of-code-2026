@@ -1,12 +1,12 @@
 #include <cassert>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <windows.h>
 
 #include "darray.hpp"
 #include "day.hpp"
 #include "grid.hpp"
-#include "math.hpp"
 #include "parse.hpp"
 #include "timer.hpp"
 #include "types.hpp"

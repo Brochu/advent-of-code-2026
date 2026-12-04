@@ -3,6 +3,7 @@
 #include <bit>
 #include <cassert>
 #include <cstdlib>
+#include <cstring>
 
 #include "grid.hpp"
 #include "parse.hpp"

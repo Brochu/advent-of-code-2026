@@ -1,5 +1,7 @@
 #include <cstdio>
+#include <cstring>
 
+#include "darray.hpp"
 #include "day.hpp"
 #include "grid.hpp"
 #include "parse.hpp"

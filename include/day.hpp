@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdio>
+
 #include "types.hpp"
 
 #define ANS_SIZE 256

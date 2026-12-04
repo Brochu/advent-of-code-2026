@@ -1,4 +1,5 @@
 #include <cstdio>
+#include <cstring>
 
 #include "day.hpp"
 #include "parse.hpp"
@@ -9,7 +10,7 @@
 const char *in = "";
 #else
 const char in[] = {
-    #include "../inputs/day3.inc"
+    #include "../inputs/day4.inc"
 };
 #endif
 strview input { in, strlen(in) };

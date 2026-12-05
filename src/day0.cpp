@@ -6,8 +6,8 @@
 #include "timer.hpp"
 #include "types.hpp"
 
-extern const char test_in[] = "";
-extern const char real_in[] = {
+const char test_in[] = "";
+const char real_in[] = {
     #include "../inputs/day0.inc"
 };
 

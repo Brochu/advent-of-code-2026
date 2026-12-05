@@ -8,8 +8,8 @@
 #include "timer.hpp"
 #include "types.hpp"
 
-extern const char test_in[] = "57\n57\n55\n57\n76\n78\n57\n45\n43\n78\n43\n76\n43\n78\n57\n45\n57\n76\n43\n43\n76\n";
-extern const char real_in[] = {
+const char test_in[] = "57\n57\n55\n57\n76\n78\n57\n45\n43\n78\n43\n76\n43\n78\n57\n45\n57\n76\n43\n43\n76\n";
+const char real_in[] = {
     #include "../inputs/day1.inc"
 };
 

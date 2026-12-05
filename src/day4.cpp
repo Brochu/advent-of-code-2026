@@ -1,5 +1,4 @@
 #include <cstdio>
-#include <cstring>
 
 #include "darray.hpp"
 #include "day.hpp"
@@ -7,8 +6,7 @@
 #include "timer.hpp"
 #include "types.hpp"
 
-#ifdef TEST
-const char *in =
+extern const char test_in[] =
 /*
 "rgbrgbrgbr\n"
 "?rv\n"
@@ -31,12 +29,9 @@ const char *in =
 "??\n"
 "?????\n"
 "?r??v?r\n";
-#else
-const char in[] = {
+extern const char real_in[] = {
     #include "../inputs/day4.inc"
 };
-#endif
-strview input { in, strlen(in) };
 
 bool can_print(strview barcode, i32 period) {
     for (i32 i = 0; i < period; i++) {
@@ -56,7 +51,7 @@ bool can_print(strview barcode, i32 period) {
     return true;
 }
 
-i32 solve(char p1[ANS_SIZE], char p2[ANS_SIZE]) {
+i32 solve(strview input, char p1[ANS_SIZE], char p2[ANS_SIZE]) {
     u64 start = time_get_counter();
     
     strview *barcodes = arr_init<strview>();

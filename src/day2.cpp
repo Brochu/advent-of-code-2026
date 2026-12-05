@@ -1,7 +1,6 @@
 #include <algorithm>
 #include <cassert>
 #include <cstdio>
-#include <cstring>
 
 #include "day.hpp"
 #include "math.hpp"
@@ -9,20 +8,16 @@
 #include "timer.hpp"
 #include "types.hpp"
 
-#ifdef TEST
-const char *in = "roygbvroygbvroygbv\n";
-#else
-const char in[] = {
+extern const char test_in[] = "roygbvroygbvroygbv\n";
+extern const char real_in[] = {
     #include "../inputs/day2.inc"
 };
-#endif
-strview input { in, strlen(in) };
 
 // red (r), orange (o), yellow (y), green (g), blue (b), and violet (v)
 constexpr char const *PAT_ORDER = "roygbv";
 constexpr i32 PAT_LEN = 6;
 
-i32 solve(char p1[ANS_SIZE], char p2[ANS_SIZE]) {
+i32 solve(strview input, char p1[ANS_SIZE], char p2[ANS_SIZE]) {
     u64 start = time_get_counter();
     
     i32 offsets[256];

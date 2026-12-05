@@ -24,8 +24,12 @@ i32 main(i32 argc, char **argv) {
     memset(part1, 0, ANS_SIZE);
     memset(part2, 0, ANS_SIZE);
 
-    i32 res = solve(part1, part2);
-    printf("[AoC2026] Day %i solved with code %i\n", DAY, res);
+    bool test = argc > 1 && strcmp(argv[1], "test") == 0;
+    const char *src = test ? test_in : real_in;
+    strview input = { src, strlen(src) };
+
+    i32 res = solve(input, part1, part2);
+    printf("[AoC2026] Day %i (%s input) solved with code %i\n", DAY, test ? "test" : "real", res);
     printf("    - Part1 : '%s'\n", part1);
     printf("    - Part2 : '%s'\n", part2);
 

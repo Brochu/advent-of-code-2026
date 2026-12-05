@@ -44,19 +44,19 @@ This writes `inputs/day<N>.inc`, the input as a list of bytes ready to be `#incl
 ## Building and running
 
 ```
-build.bat <day> [release] [test]
-aoc2026.exe
+build.bat <day> [release]
+aoc2026.exe          # real input
+aoc2026.exe test     # example input from the puzzle text
 ```
 
 - `release` builds with `-O2` instead of `-Od`
-- `test` defines `TEST`, so a day can switch to the example input from the puzzle text
-- the options can be given in any order
+- each day file defines both `real_in` and `test_in`; the exe picks one at runtime
 
 Only `main.cpp` and the selected day are compiled, into `aoc2026.exe`.
 
 ## Adding a new day
 
 1. `python get_input.py <N>`
-2. Copy `src/day0.cpp` to `src/day<N>.cpp` and point the `#include` at `../inputs/day<N>.inc`
+2. Copy `src/day0.cpp` to `src/day<N>.cpp`, point the `real_in` `#include` at `../inputs/day<N>.inc` and paste the example into `test_in`
 3. Implement `solve()`, writing the answers with `print_res(p1, ...)` and `print_res(p2, ...)`
 4. `build.bat <N>` and run `aoc2026.exe`

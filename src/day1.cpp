@@ -1,6 +1,5 @@
 #include <algorithm>
 #include <cstdio>
-#include <cstring>
 
 #include "darray.hpp"
 #include "day.hpp"
@@ -9,14 +8,10 @@
 #include "timer.hpp"
 #include "types.hpp"
 
-#ifdef TEST
-const char *in = "57\n57\n55\n57\n76\n78\n57\n45\n43\n78\n43\n76\n43\n78\n57\n45\n57\n76\n43\n43\n76\n";
-#else
-const char in[] = {
+extern const char test_in[] = "57\n57\n55\n57\n76\n78\n57\n45\n43\n78\n43\n76\n43\n78\n57\n45\n57\n76\n43\n43\n76\n";
+extern const char real_in[] = {
     #include "../inputs/day1.inc"
 };
-#endif
-strview input { in, strlen(in) };
 
 struct entry {
     i32 value;
@@ -29,7 +24,7 @@ bool entry::operator<(const entry &other) const{
     return this->count < other.count;
 }
 
-i32 solve(char p1[ANS_SIZE], char p2[ANS_SIZE]) {
+i32 solve(strview input, char p1[ANS_SIZE], char p2[ANS_SIZE]) {
     u64 start = time_get_counter();
     
     hash_table<i64, u64> mapping = hash_table<i64, u64>::init(64);

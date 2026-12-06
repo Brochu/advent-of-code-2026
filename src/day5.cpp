@@ -17,22 +17,15 @@ const char real_in[] = {
 constexpr i32 TEMP_BUFFER_SIZE = 16;
 constexpr i32 MAX_SCREEN_VALUE = 99999999;
 constexpr i32 MAX_SCREEN_VALUE_P2 = 9999;
-constexpr i32 MAX_BUTTON_PRESSED = 3;
+constexpr i32 MAX_BUTTON_PRESSED_P1 = 3;
 
 struct screen_state {
     i32 value = 0;
-
-    i8 pressed_idx[MAX_BUTTON_PRESSED] = {};
-    i8 pressed_len = 0;
+    i8 buttons_pressed = 0;
 };
 void print_states(std::span<screen_state> ss) {
     for (const screen_state &s : ss) {
-        printf("value = [%i]", s.value);
-        printf(" | pressed: '");
-        for (i32 i = 0; i < s.pressed_len; i++) {
-            printf("%i, ", s.pressed_idx[i]);
-        }
-        printf("'\n");
+        printf("value = [%i] | %i button presses\n", s.value, s.buttons_pressed);
     }
 }
 
@@ -54,11 +47,19 @@ struct button {
 };
 
 void apply_value(screen_state *state, i32 v) {
-    state->value = (state->value * 10) + v;
+    i32 new_value = (state->value * 10) + v;
+
+    if (new_value <= MAX_SCREEN_VALUE_P2) {
+        state->value = new_value;
+    }
     assert(state->value <= MAX_SCREEN_VALUE);
 }
 void apply_mult(screen_state *state, i32 v) {
-    state->value = state->value * v;
+    i32 new_value = state->value * v;
+
+    if (new_value <= MAX_SCREEN_VALUE_P2) {
+        state->value = new_value;
+    }
     assert(state->value <= MAX_SCREEN_VALUE);
 }
 void apply_div(screen_state *state, i32 v) {
@@ -77,7 +78,11 @@ void apply_swap(screen_state *state, i32 from, i32 to) {
 void apply_oct(screen_state *state) {
     char temp[TEMP_BUFFER_SIZE];
     itoa(state->value, temp, 8);
-    state->value = atoi(temp);
+
+    i32 new_value = atoi(temp);
+    if (new_value <= MAX_SCREEN_VALUE_P2) {
+        state->value = new_value;
+    }
     assert(state->value <= MAX_SCREEN_VALUE);
 }
 void apply_bksp(screen_state *state) {
@@ -113,8 +118,7 @@ screen_state press_button(const screen_state &start, const button &b) {
         break;
     }
 
-    assert(new_state.pressed_len < MAX_BUTTON_PRESSED);
-    new_state.pressed_idx[new_state.pressed_len++] = b.index;
+    new_state.buttons_pressed++;
     return new_state;
 }
 
@@ -154,29 +158,28 @@ i32 solve(strview input, char p1[ANS_SIZE], char p2[ANS_SIZE]) {
     screen_state *states = arr_init<screen_state>();
     arr_push(&states, {}); // Starting state
 
-    hash_table<i32, i32 *> reached = hash_table<i32, i32 *>::init();
-    reached.put(0, arr_init<i32>(8));
-    arr_push(reached.get(0), 0);
+    hash_table<i32, i32> reached = hash_table<i32, i32>::init();
+    reached.put(0, 1);
     
     i32 next = 0;
     while(next < arr_size(states)) {
         screen_state current = states[next++];
 
-        if (current.pressed_len >= MAX_BUTTON_PRESSED) {
-            continue;
+        if (current.buttons_pressed >= MAX_BUTTON_PRESSED_P1) {
+            break;
         }
         
         for (i32 i = 0; i < arr_size(btns); i++) {
-            i32 new_state_index = arr_size(states);
             screen_state new_state = press_button(current, btns[i]);
-            arr_push(&states, new_state);
 
-            i32 **list = reached.get(new_state.value);
-            if (list == nullptr) {
-                reached.put(new_state.value, arr_init<i32>(8));
-                list = reached.get(new_state.value);
+            i32 *count = reached.get(new_state.value);
+            if (count == nullptr) {
+                reached.put(new_state.value, 1);
+                arr_push(&states, new_state);
             }
-            arr_push(list, new_state_index);
+            else{
+                reached.put(new_state.value, (*count) + 1);
+            }
         }
     }
     
@@ -188,21 +191,52 @@ i32 solve(strview input, char p1[ANS_SIZE], char p2[ANS_SIZE]) {
         }
     }
     
+    next--;
+    u64 prev_size = reached.size;
+    u64 next_size = prev_size;
+    i32 target_presses = 4;
+    do {
+        while (next < arr_size(states)) {
+            screen_state current = states[next++];
+            
+            for (i32 i = 0; i < arr_size(btns); i++) {
+                screen_state new_state = press_button(current, btns[i]);
+
+                i32 *count = reached.get(new_state.value);
+                if (count == nullptr) {
+                    reached.put(new_state.value, 1);
+                    arr_push(&states, new_state);
+                }
+                else{
+                    reached.put(new_state.value, (*count) + 1);
+                }
+            }
+        }
+
+        next--;
+        prev_size = next_size;
+        next_size = reached.size;
+        target_presses++;
+    } while(prev_size != next_size);
+
+    printf(" Found %lld different values:\n", reached.size);
+    i64 sol2 = 0;
+    for (i32 i = 0; i < reached.cap; i++) {
+        if (reached.used[i]) {
+            sol2 += (i64)reached.keys[i];
+        }
+    }
+    
     u64 end = time_get_counter();
     f64 secs = time_elapsed_seconds(start, end);
     printf("\nTime spent: %.3lf ms\n", secs * 1000.0);
 
     // Cleanup
-    for (i32 i = 0; i < reached.cap; i++) {
-        if (reached.used[i]) {
-            arr_free(reached.values[i]);
-        }
-    }
     reached.free_hash();
     arr_free(states);
     arr_free(btns);
 
     print_res(p1, "%i", sol1);
-    print_res(p2, "%i", 0);
+    print_res(p2, "%lld", sol2);
     return 0;
 }

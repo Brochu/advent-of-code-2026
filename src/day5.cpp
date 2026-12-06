@@ -14,24 +14,21 @@ const char real_in[] = {
     #include "../inputs/day5.inc"
 };
 
-constexpr i32 DISPLAY_SIZE = 8;
+constexpr i32 TEMP_BUFFER_SIZE = 16;
+constexpr i32 MAX_SCREEN_VALUE = 99999999;
+constexpr i32 MAX_SCREEN_VALUE_P2 = 9999;
 constexpr i32 MAX_BUTTON_PRESSED = 3;
 
 struct screen_state {
     i32 value = 0;
-    char display[DISPLAY_SIZE] = "0";
-    i32 display_len = 1;
 
-    i32 pressed_idx[MAX_BUTTON_PRESSED] = {};
-    i32 pressed_len = 0;
+    i8 pressed_idx[MAX_BUTTON_PRESSED] = {};
+    i8 pressed_len = 0;
 };
 void print_states(std::span<screen_state> ss) {
     for (const screen_state &s : ss) {
-        printf("[%i] '", s.value);
-        for (i32 i = 0; i < DISPLAY_SIZE; i++) {
-            printf("%c", i < s.display_len ? s.display[i] : ' ');
-        }
-        printf("' | pressed: '");
+        printf("value = [%i]", s.value);
+        printf(" | pressed: '");
         for (i32 i = 0; i < s.pressed_len; i++) {
             printf("%i, ", s.pressed_idx[i]);
         }
@@ -49,56 +46,42 @@ enum class OP {
 };
 struct button {
     OP type;
-    i32 index;
-    i32 val;
+    i8 index;
+    i8 val;
     // SWAP
-    i32 from;
-    i32 to;
+    i8 from;
+    i8 to;
 };
 
 void apply_value(screen_state *state, i32 v) {
-    assert(state->display_len < 8);
-
-    if (state->value == 0) {
-        state->display_len--;
-    }
-    state->display[state->display_len++] = (char)('0' + v);
     state->value = (state->value * 10) + v;
+    assert(state->value <= MAX_SCREEN_VALUE);
 }
 void apply_mult(screen_state *state, i32 v) {
     state->value = state->value * v;
-    assert(state->value < 99999999);
-
-    itoa(state->value, state->display, 10);
-    state->display_len = strlen(state->display);
+    assert(state->value <= MAX_SCREEN_VALUE);
 }
 void apply_div(screen_state *state, i32 v) {
     state->value = state->value / v;
-    itoa(state->value, state->display, 10);
-    state->display_len = strlen(state->display);
 }
 void apply_swap(screen_state *state, i32 from, i32 to) {
-    for (i32 i = 0; i < state->display_len; i++) {
-        if (state->display[i] == (char)('0' + from)) {
-            state->display[i] = (char)('0' + to);
+    char temp[TEMP_BUFFER_SIZE];
+    itoa(state->value, temp, 10);
+    for (i32 i = 0; temp[i]; i++) {
+        if (temp[i] == (char)('0' + from)) {
+            temp[i] = (char)('0' + to);
         }
-        state->value = atoi(state->display);
     }
+    state->value = atoi(temp);
 }
 void apply_oct(screen_state *state) {
-    itoa(state->value, state->display, 8);
-    state->value = atoi(state->display);
-    assert(state->value < 99999999);
-    state->display_len = strlen(state->display);
+    char temp[TEMP_BUFFER_SIZE];
+    itoa(state->value, temp, 8);
+    state->value = atoi(temp);
+    assert(state->value <= MAX_SCREEN_VALUE);
 }
 void apply_bksp(screen_state *state) {
     state->value = state->value / 10;
-    if (state->display_len != 1) {
-        state->display_len--;
-    }
-    else {
-        state->display[0] = '0';
-    }
 }
 
 screen_state press_button(const screen_state &start, const button &b) {
@@ -130,7 +113,7 @@ screen_state press_button(const screen_state &start, const button &b) {
         break;
     }
 
-    assert(new_state.pressed_len < 3);
+    assert(new_state.pressed_len < MAX_BUTTON_PRESSED);
     new_state.pressed_idx[new_state.pressed_len++] = b.index;
     return new_state;
 }
@@ -144,21 +127,21 @@ i32 solve(strview input, char p1[ANS_SIZE], char p2[ANS_SIZE]) {
     for (i32 i = 0; i < arr_size(button_strs); i++) {
         strview &s = button_strs[i];
         if (s.ptr[1] == 'b') {
-            arr_push(&btns, { OP::BKSP, i });
+            arr_push(&btns, { OP::BKSP, (i8)i });
         }
         else if (s.ptr[1] == 'o') {
-            arr_push(&btns, { OP::OCT, i });
+            arr_push(&btns, { OP::OCT, (i8)i });
         }
         else if (s.ptr[1] == '/' || s.ptr[1] == '*') {
-            arr_push(&btns, { s.ptr[1] == '/' ? OP::DIV : OP::MULT, i, (i32)(s.ptr[2] - '0') });
+            arr_push(&btns, { s.ptr[1] == '/' ? OP::DIV : OP::MULT, (i8)i, (i8)(s.ptr[2] - '0') });
         }
         else if (s.ptr[2] == ']') {
-            arr_push(&btns, { OP::VALUE, i, (i32)(s.ptr[1] - '0') });
+            arr_push(&btns, { OP::VALUE, (i8)i, (i8)(s.ptr[1] - '0') });
         }
         else {
-            i32 f = (i32)(s.ptr[1] - '0');
-            i32 t = (i32)(s.ptr[4] - '0');
-            arr_push(&btns, { OP::SWAP, i, -1, f, t });
+            i8 f = (i8)(s.ptr[1] - '0');
+            i8 t = (i8)(s.ptr[4] - '0');
+            arr_push(&btns, { OP::SWAP, (i8)i, -1, f, t });
         }
     }
     arr_free(button_strs);
@@ -172,14 +155,12 @@ i32 solve(strview input, char p1[ANS_SIZE], char p2[ANS_SIZE]) {
     arr_push(&states, {}); // Starting state
 
     hash_table<i32, i32 *> reached = hash_table<i32, i32 *>::init();
-    reached.put(0, arr_init<i32>());
+    reached.put(0, arr_init<i32>(8));
     arr_push(reached.get(0), 0);
     
-    i32 *Q = arr_init<i32>();
-    arr_push(&Q, 0);
     i32 next = 0;
-    while(next < arr_size(Q)) {
-        screen_state current = states[Q[next++]];
+    while(next < arr_size(states)) {
+        screen_state current = states[next++];
 
         if (current.pressed_len >= MAX_BUTTON_PRESSED) {
             continue;
@@ -192,12 +173,10 @@ i32 solve(strview input, char p1[ANS_SIZE], char p2[ANS_SIZE]) {
 
             i32 **list = reached.get(new_state.value);
             if (list == nullptr) {
-                i32 *new_list = arr_init<i32>();
-                reached.put(new_state.value, new_list);
-                list = &new_list;
+                reached.put(new_state.value, arr_init<i32>(8));
+                list = reached.get(new_state.value);
             }
             arr_push(list, new_state_index);
-            arr_push(&Q, new_state_index);
         }
     }
     
@@ -214,7 +193,6 @@ i32 solve(strview input, char p1[ANS_SIZE], char p2[ANS_SIZE]) {
     printf("\nTime spent: %.3lf ms\n", secs * 1000.0);
 
     // Cleanup
-    arr_free(Q);
     for (i32 i = 0; i < reached.cap; i++) {
         if (reached.used[i]) {
             arr_free(reached.values[i]);

@@ -159,7 +159,12 @@ i32 solve(strview input, char p1[ANS_SIZE], char p2[ANS_SIZE]) {
         printf("WOMP WOMP SADGE\n");
     }
 
-    Location *X = location_lut.get(sv("RQV"));
+    Location source_X;
+    source_X.res_x = -1;
+    source_X.res_y = -1;
+    Location *X = &source_X;
+    /*
+    Location *X = location_lut.get(sv("X"));
     assert(X);
     print_location(*X);
     resolve_location(location_lut, X);
@@ -171,6 +176,7 @@ i32 solve(strview input, char p1[ANS_SIZE], char p2[ANS_SIZE]) {
     else {
         printf("WOMP WOMP SADGE\n");
     }
+    */
     
     u64 end = time_get_counter();
     f64 secs = time_elapsed_seconds(start, end);

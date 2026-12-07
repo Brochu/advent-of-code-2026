@@ -1,5 +1,6 @@
 #include <algorithm>
-#include <climits>
+#include <cassert>
+#include <cmath>
 #include <cstdio>
 
 #include "darray.hpp"
@@ -26,7 +27,11 @@ struct light {
     i8 degree = 0;
 };
 
-i16 get_next_travel(light *lights, hash_table<i16, i8> &visited, i16 prev, i16 curr) {
+i16 get_next_travel(light *lights, i16 prev, i16 curr) {
+    if (prev < 0) {
+        return lights[curr].conn[0];
+    }
+
     for (i32 i = 0; i < lights[curr].degree; i++) {
         i16 next = lights[curr].conn[i];
         if (next == prev) {
@@ -39,9 +44,9 @@ i16 get_next_travel(light *lights, hash_table<i16, i8> &visited, i16 prev, i16 c
             if (nn == curr) {
                 continue;
             }
-            
-            if (visited.get(nn) != nullptr) {
-                valid = false;
+
+            for (i32 k = 0; k < lights[prev].degree; k++) {
+                valid &= nn != lights[prev].conn[k];
             }
         }
         
@@ -54,22 +59,11 @@ i16 get_next_travel(light *lights, hash_table<i16, i8> &visited, i16 prev, i16 c
     return -1;
 }
 
-i16 get_next_turn(light *lights, hash_table<i16, i8> &visited, i16 prev, i16 curr) {
+i16 get_next_turn(light *lights, i16 curr) {
     for (i32 i = 0; i < lights[curr].degree; i++) {
         i16 next = lights[curr].conn[i];
-        if (next == prev) {
-            continue;
-        }
-
-        for (i32 j = 0; j < lights[next].degree; j++) {
-            i16 nn = lights[next].conn[j];
-            if (nn == curr) {
-                continue;
-            }
-            
-            if (visited.get(nn) != nullptr) {
-                return next;
-            }
+        if (lights[next].degree == 4) {
+            return next;
         }
     }
     
@@ -82,7 +76,7 @@ i32 solve(strview input, char p1[ANS_SIZE], char p2[ANS_SIZE]) {
     
     strview quick_scan = input;
     i64 next = 0;
-    i16 limit = INT_MIN;
+    i16 limit = INT16_MIN;
     while (sv_next_int(&quick_scan, &next)) {
         next = std::abs(next);
         limit = std::max(limit, static_cast<i16>(next + 1));
@@ -125,36 +119,17 @@ i32 solve(strview input, char p1[ANS_SIZE], char p2[ANS_SIZE]) {
     i32 travel_dist = sqrt(light_count) / 2;
     printf("Light num = %i; start from %i; travel %i spaces\n", light_count, corner_idx, travel_dist);
    
-    hash_table<i16, i8> visited = hash_table<i16, i8>::init(light_count);
-    visited.put(corner_idx, 1);
-
-    for (i32 i = 0; i < lights[corner_idx].degree; i++) {
-        visited.put(lights[corner_idx].conn[i], 1);
-    }
-
     i32 prev = -1;
     i32 current_idx = corner_idx;
-    for (i32 i = 0; i < travel_dist; i++) {
-        i16 new_idx = get_next_travel(lights, visited, prev, current_idx);
+    for (i32 i = 0; i < 2 * travel_dist; i++) {
+        i16 new_idx = 0;
+        if (i == travel_dist) {
+            new_idx = get_next_turn(lights, current_idx);
+        } else {
+            new_idx = get_next_travel(lights, prev, current_idx);
+        }
         prev = current_idx;
         current_idx = new_idx;
-        
-        for (i32 j = 0; j < lights[current_idx].degree; j++) {
-            visited.put(lights[current_idx].conn[j], 1);
-        }
-    }
-    
-    i16 next_idx = get_next_turn(lights, visited, prev, current_idx);
-    prev = current_idx;
-    current_idx = next_idx;
-    for (i32 i = 0; i < travel_dist - 1; i++) {
-        i16 new_idx = get_next_travel(lights, visited, prev, current_idx);
-        prev = current_idx;
-        current_idx = new_idx;
-        
-        for (i32 j = 0; j < lights[current_idx].degree; j++) {
-            visited.put(lights[current_idx].conn[j], 1);
-        }
     }
 
     u64 end = time_get_counter();

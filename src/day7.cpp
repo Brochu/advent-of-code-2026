@@ -183,14 +183,13 @@ i32 solve(strview input, char p1[ANS_SIZE], char p2[ANS_SIZE]) {
         loc->defs[loc->defs_count++] = d;
     }
     
-    /*
     for (i32 i = 0; i < location_lut.cap; i++) {
         if (location_lut.used[i]) {
             print_location(location_lut.values[i]);
         }
     }
-    */
     
+    printf(" --- \n");
     Location *shovel = location_lut.get(sv("SHOVEL"));
     assert(shovel);
     print_location(*shovel);
@@ -198,15 +197,28 @@ i32 solve(strview input, char p1[ANS_SIZE], char p2[ANS_SIZE]) {
         printf("Resolved SHOVEL!\n");
     }
 
-    Location source_X;
-    source_X.res_x = -1;
-    source_X.res_y = -1;
-    Location *X = &source_X;
-    /*
+    printf(" --- \n");
     Location *X = location_lut.get(sv("X"));
     assert(X);
     print_location(*X);
-    resolve_location(location_lut, X);
+    if (!resolve_location(location_lut, X)) {
+        printf("Missed X!\n");
+    }
+    printf(" --- \n");
+    Location *rqv = location_lut.get(sv("RQV"));
+    assert(rqv);
+    print_location(*rqv);
+    if (!resolve_location(location_lut, rqv)) {
+        printf("Missed rqv\n");
+    }
+    printf(" --- \n");
+    Location *QMRS = location_lut.get(sv("QMRS"));
+    assert(QMRS);
+    print_location(*QMRS);
+    if (!resolve_location(location_lut, QMRS)) {
+        printf("Missed rqv\n");
+    }
+    /*
         
     if (X->is_resolved) {
         printf("SUCCESS POG\n");

@@ -82,10 +82,11 @@ bool resolve_location(hash_table<strview, Location> &lut, Location *s) {
         if (s->defs[i].type == loc_type::REL) {
             Location *from = lut.get(s->defs[i].from);
             if (from == nullptr) {
-                printf("[ERR] Could not find " SV_FMT " in lut", SV_ARG(s->defs[i].from));
+                printf("[ERR] Could not find " SV_FMT " in lut\n", SV_ARG(s->defs[i].from));
                 continue;
             }
 
+            s->state = loc_state::IN_PROGRESS;
             if (resolve_location(lut, from)) {
                 s->res_x = from->res_x + s->defs[i].x;
                 s->res_y = from->res_y + s->defs[i].y;
@@ -96,15 +97,16 @@ bool resolve_location(hash_table<strview, Location> &lut, Location *s) {
         else if (s->defs[i].type == loc_type::HALF) {
             Location *from = lut.get(s->defs[i].from);
             if (from == nullptr) {
-                printf("[ERR] Could not find " SV_FMT " in lut", SV_ARG(s->defs[i].from));
+                printf("[ERR] Could not find " SV_FMT " in lut\n", SV_ARG(s->defs[i].from));
                 continue;
             }
             Location *to = lut.get(s->defs[i].to);
             if (to == nullptr) {
-                printf("[ERR] Could not find " SV_FMT " in lut", SV_ARG(s->defs[i].to));
+                printf("[ERR] Could not find " SV_FMT " in lut\n", SV_ARG(s->defs[i].to));
                 continue;
             }
             
+            s->state = loc_state::IN_PROGRESS;
             bool from_ok = resolve_location(lut, from);
             bool to_ok = resolve_location(lut, to);
             
@@ -117,6 +119,7 @@ bool resolve_location(hash_table<strview, Location> &lut, Location *s) {
         }
     }
     
+    s->state = loc_state::UNKNOWN;
     return false; // No way to resolve this location
 }
 
@@ -176,6 +179,7 @@ i32 solve(strview input, char p1[ANS_SIZE], char p2[ANS_SIZE]) {
             sv_split_once(rest, sv(" and "), &d.from, &d.to);
         }
         
+        assert(loc->defs_count < 8);
         loc->defs[loc->defs_count++] = d;
     }
     

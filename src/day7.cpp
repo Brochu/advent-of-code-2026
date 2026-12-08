@@ -9,14 +9,19 @@
 #include "types.hpp"
 
 const char test_in[] =
-"A is at 10606,13707\n"
-"B is +17,-161 from A\n"
-"C is -91,+60 from D\n"
-"E is at 10379,13888\n"
+"A is at 100,200\n"
+"K is +4,+6 from B\n"
+"R is between P and Q\n"
+"M is +1,+1 from N\n"
+"B is +10,-20 from A\n"
 "G is +0,-0 from H\n"
-"SHOVEL is between F and C\n"
-"F is at 9960,13817\n"
-"D is between E and B\n";
+"SHOVEL is between K and M\n"
+"N is -1,-1 from M\n"
+"W is +7,+3 from B\n"
+"X is between P and Q\n"
+"M is at 50,60\n"
+"R is -21,-4 from W\n"
+"K is between Z1 and Z2\n";
 const char real_in[] = {
     #include "../inputs/day7.inc"
 };
@@ -26,71 +31,93 @@ enum class loc_type : u8 {
     REL,
     HALF
 };
+enum class loc_state : u8 {
+    UNKNOWN,
+    IN_PROGRESS,
+    RESOLVED
+};
 
-struct Location {
-    strview name;
+struct Definition {
     strview from;
     strview to;
     i32 x, y;
-    i32 res_x, res_y;
-    bool is_resolved;
 
     loc_type type;
-    
+};
+
+struct Location {
+    Definition defs[8];
+    i32 defs_count;
+
+    strview name;
+    i32 res_x, res_y;
+    loc_state state;
 };
 void print_location(const Location &l) {
-    printf("LOCATION: " SV_FMT " ", SV_ARG(l.name), l.type);
-    if (l.type == loc_type::ABS) {
-        printf("[ABS] ");
-        printf(" -> (%i, %i)\n", l.res_x, l.res_y);
+    if (l.state == loc_state::RESOLVED) {
+        printf("LOCATION: " SV_FMT " : (%i, %i)\n", SV_ARG(l.name), l.res_x, l.res_y);
+    } else {
+        printf("LOCATION: " SV_FMT " : (X, X)\n", SV_ARG(l.name));
     }
-    else if (l.type == loc_type::REL) {
-        printf("[REL] ");
-        if (l.is_resolved) {
-            printf(" -> (%i, %i)\n", l.res_x, l.res_y);
-        } else {
-            printf(" -> " SV_FMT " + (%i, %i)\n", SV_ARG(l.from), l.x, l.y);
+
+    for (i32 i = 0; i < l.defs_count; i++) {
+        if (l.defs[i].type == loc_type::REL) {
+            printf("[REL] -> " SV_FMT " + (%i, %i)\n", SV_ARG(l.defs[i].from), l.defs[i].x, l.defs[i].y);
         }
-    }
-    else if (l.type == loc_type::HALF) {
-        printf("[HALF] ");
-        if (l.is_resolved) {
-            printf(" -> (%i, %i)\n", l.res_x, l.res_y);
-        } else {
-            printf(" -> " SV_FMT " / " SV_FMT "\n", SV_ARG(l.from), SV_ARG(l.to));
+        else if (l.defs[i].type == loc_type::HALF) {
+            printf("[HALF] -> " SV_FMT " / " SV_FMT "\n", SV_ARG(l.defs[i].from), SV_ARG(l.defs[i].to));
         }
     }
 }
 
-void resolve_location(hash_table<strview, Location> &lut, Location *s) {
-    if (s->is_resolved) {
-        return;
+bool resolve_location(hash_table<strview, Location> &lut, Location *s) {
+    if (s->state == loc_state::RESOLVED) {
+        return true;
+    }
+    if (s->state == loc_state::IN_PROGRESS) {
+        return false;
     }
     
-    if (s->type == loc_type::REL) {
-        Location *from = lut.get(s->from);
-        assert(from && "[REL] Could not find valid FROM in lut");
+    for (i32 i = 0; i < s->defs_count; i++) {
+        if (s->defs[i].type == loc_type::REL) {
+            Location *from = lut.get(s->defs[i].from);
+            if (from == nullptr) {
+                printf("[ERR] Could not find " SV_FMT " in lut", SV_ARG(s->defs[i].from));
+                continue;
+            }
 
-        resolve_location(lut, from);
-        s->res_x = from->res_x + s->x;
-        s->res_y = from->res_y + s->y;
-        s->is_resolved = true;
+            if (resolve_location(lut, from)) {
+                s->res_x = from->res_x + s->defs[i].x;
+                s->res_y = from->res_y + s->defs[i].y;
+                s->state = loc_state::RESOLVED;
+                return true;
+            }
+        }
+        else if (s->defs[i].type == loc_type::HALF) {
+            Location *from = lut.get(s->defs[i].from);
+            if (from == nullptr) {
+                printf("[ERR] Could not find " SV_FMT " in lut", SV_ARG(s->defs[i].from));
+                continue;
+            }
+            Location *to = lut.get(s->defs[i].to);
+            if (to == nullptr) {
+                printf("[ERR] Could not find " SV_FMT " in lut", SV_ARG(s->defs[i].to));
+                continue;
+            }
+            
+            bool from_ok = resolve_location(lut, from);
+            bool to_ok = resolve_location(lut, to);
+            
+            if (from_ok && to_ok) {
+                s->res_x = (from->res_x + to->res_x) / 2;
+                s->res_y = (from->res_y + to->res_y) / 2;
+                s->state = loc_state::RESOLVED;
+                return true;
+            }
+        }
     }
-    else if (s->type == loc_type::HALF) {
-        printf("FETCHING from and to : " SV_FMT ", " SV_FMT"\n", SV_ARG(s->from), SV_ARG(s->to));
-        Location *from = lut.get(s->from);
-        Location *to = lut.get(s->to);
-        assert(from && "[HALF] Could not find valid FROM in lut");
-        assert(to && "[HALF] Could not find valid TO in lut");
-        
-        resolve_location(lut, from);
-        resolve_location(lut, to);
-        
-        s->res_x = (from->res_x + to->res_x) / 2;
-        s->res_y = (from->res_y + to->res_y) / 2;
-        s->is_resolved = true;
-    }
-
+    
+    return false; // No way to resolve this location
 }
 
 i32 solve(strview input, char p1[ANS_SIZE], char p2[ANS_SIZE]) {
@@ -101,62 +128,70 @@ i32 solve(strview input, char p1[ANS_SIZE], char p2[ANS_SIZE]) {
     hash_table<strview, Location> location_lut = hash_table<strview, Location>::init(2 * arr_size(lines));
     
     for (i32 i = 0; i < arr_size(lines); i++) {
-        Location l = {};
-
+        strview name;
         strview space = sv_find(lines[i], sv(" "));
-        l.name = lines[i];
-        l.name.len = space.ptr - l.name.ptr;
+        name= lines[i];
+        name.len = space.ptr - name.ptr;
         
+        Location *loc = location_lut.get(name);
+        if (loc == nullptr) {
+            location_lut.put(name, {});
+            loc = location_lut.get(name);
+            loc->name = name;
+        }
+        
+        Definition d {};
         strview at = sv_find(lines[i], sv("at"));
         if (at.ptr) {
-            l.type = loc_type::ABS;
-            l.is_resolved = true;
-
+            d.type = loc_type::ABS;
             i64 x, y;
             sv_next_int(&lines[i], &x);
             sv_next_int(&lines[i], &y);
-            l.res_x = static_cast<i32>(x);
-            l.res_y = static_cast<i32>(y);
+            d.x = static_cast<i32>(x);
+            d.y = static_cast<i32>(y);
+
+            loc->state = loc_state::RESOLVED;
+            loc->res_x = d.x;
+            loc->res_y = d.y;
         }
         strview from = sv_find(lines[i], sv("from"));
         if (from.ptr) {
-            l.type = loc_type::REL;
-            l.is_resolved = false;
+            d.type = loc_type::REL;
 
             i64 x, y;
             sv_next_int(&lines[i], &x);
             sv_next_int(&lines[i], &y);
-            l.x = static_cast<i32>(x);
-            l.y = static_cast<i32>(y);
-            l.from.ptr = lines[i].ptr + 6;
-            l.from.len = lines[i].len - 6;
-
+            d.x = static_cast<i32>(x);
+            d.y = static_cast<i32>(y);
+            d.from.ptr = lines[i].ptr + 6;
+            d.from.len = lines[i].len - 6;
         }
         strview between = sv_find(lines[i], sv("between"));
         if (between.ptr) {
-            l.type = loc_type::HALF;
-            l.is_resolved = false;
+            d.type = loc_type::HALF;
             
             strview rest;
             rest.ptr = lines[i].ptr + (between.ptr - lines[i].ptr) + 8;
             rest.len = lines[i].len - (between.ptr - lines[i].ptr) - 8;
-            sv_split_once(rest, sv(" and "), &l.from, &l.to);
+            sv_split_once(rest, sv(" and "), &d.from, &d.to);
         }
         
-        location_lut.put(l.name, l);
+        loc->defs[loc->defs_count++] = d;
     }
+    
+    /*
+    for (i32 i = 0; i < location_lut.cap; i++) {
+        if (location_lut.used[i]) {
+            print_location(location_lut.values[i]);
+        }
+    }
+    */
     
     Location *shovel = location_lut.get(sv("SHOVEL"));
     assert(shovel);
     print_location(*shovel);
-    resolve_location(location_lut, shovel);
-        
-    if (shovel->is_resolved) {
-        printf("SUCCESS POG\n");
-        printf("(%i, %i)\n", shovel->res_x, shovel->res_y);
-    }
-    else {
-        printf("WOMP WOMP SADGE\n");
+    if (resolve_location(location_lut, shovel)) {
+        printf("Resolved SHOVEL!\n");
     }
 
     Location source_X;

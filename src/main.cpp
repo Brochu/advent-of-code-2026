@@ -87,8 +87,12 @@ bool sv_split_once(strview str, strview delim, strview* first, strview* second) 
 
     u64 pos = found.ptr - str.ptr;
 
-    *first = { str.ptr, pos };
-    *second = { found.ptr + delim.len, str.len - pos - delim.len };
+    if (first) {
+        *first = { str.ptr, pos };
+    }
+    if (second) {
+        *second = { found.ptr + delim.len, str.len - pos - delim.len };
+    }
     return true;
 }
 

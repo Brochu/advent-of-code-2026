@@ -5,12 +5,9 @@
 #include "timer.hpp"
 #include "types.hpp"
 
-const char test_in[] =
-"Seed: abcde\n"
-"Password start: 60\n"
-"Password length: 8\n";
+const char test_in[] = "";
 const char real_in[] = {
-    #include "../inputs/day9.inc"
+    #include "../inputs/day10.inc"
 };
 
 i32 solve(strview input, char p1[ANS_SIZE], char p2[ANS_SIZE]) {

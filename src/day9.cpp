@@ -5,6 +5,7 @@
 #include "darray.hpp"
 #include "day.hpp"
 #include "grid.hpp"
+#include "hasht.hpp"
 #include "parse.hpp"
 #include "timer.hpp"
 #include "types.hpp"
@@ -24,8 +25,13 @@ struct Grid {
     char *map;
     vec2 ds;
     
+    vec2 *_queue;
+    hash_table<vec2, i8> _visited;
+    
     Grid(vec2 dims, strview in) : ds(dims) {
         map = arr_init<char>(dims.x * dims.y);
+        _queue = arr_init<vec2>(256);
+        _visited = hash_table<vec2, i8>::init(1024);
         
         for (i32 i = 0; i < in.len; i++) {
             if (in.ptr[i] == '\n' || in.ptr[i] == NULL) {
@@ -36,6 +42,8 @@ struct Grid {
     }
     
     void free_grid() {
+        _visited.free_hash();
+        arr_free(_queue);
         arr_free(map);
     }
     
@@ -47,26 +55,139 @@ struct Grid {
         return map[(c.y * ds.x) + c.x];
     }
     
-    void explore_coord(vec2 c, i8 *out) {
-        // out MUST be an array of 4 i8s
-        // 0 down; 1 right; 2 up; 3 left
-        std::fill(out, out + 4, 0);
-        
-        static const char *valid_conn[4] = {
-            ".|LJ",
-            ".-7J",
-            ".|F7",
-            ".-FL",
+    void _add_visited(vec2 target) {
+        if (_visited.get(target) == nullptr) {
+            arr_push(&_queue, target);
+            _visited.put(target, 1);
+        }
+    }
+    
+    bool _can_connect(i32 dir_index, char c) {
+        static const char *compares[4] = {
+            "|LJ",
+            "-7J",
+            "|F7",
+            "-FL",
         };
+        return c == compares[dir_index][0] || c == compares[dir_index][1] || c == compares[dir_index][2];
+    }
+    
+    bool _is_block(vec2 pos) {
+        // Need to consider connectors that don't match
+        return !check_coord(pos) || get(pos) == '#';
+    }
+    
+    void eval_traces(vec2 c, i8 *out, i32 &out_len) {
+        std::fill(out, out + 4, 0);
+        out_len = 0;
 
         for (i32 i = 0; i < 4; i++) {
             vec2 target = c + DIRS4[i];
-            if (check_coord(target)) {
-                char &e = get(target);
-                const char *poss = valid_conn[i];
-                i8 open = e == poss[0] || e == poss[1] || e == poss[2];
-                
-                out[i] = open;
+            if (!check_coord(target)) {
+                continue;
+            }
+            
+            if (_can_connect(i, get(target))) {
+                out[i] = 1;
+                out_len++;
+            }
+        }
+    }
+
+    void eval_closed(vec2 c, i8 *out, i32 &out_len) {
+        std::fill(out, out + 4, 0);
+        out_len = 0;
+
+        for (i32 i = 0; i < 4; i++) {
+            if(_is_block(c + DIRS4[i])) {
+                out[i] = 1;
+                out_len++;
+            }
+        }
+    }
+    
+    void flood_fill(vec2 from) {
+        arr_clear(_queue);
+        _visited.clear();
+        _add_visited(from);
+        i32 current = 0;
+        
+        while(current < arr_size(_queue)) {
+            vec2 &c = _queue[current++];
+            if (get(c) != '.') {
+                continue;
+            }
+            
+            i8 traces[4];
+            i32 trace_len = 0;
+            eval_traces(c, traces, trace_len);
+            if (trace_len == 2) {
+                if (traces[0] && traces[2]) {
+                    get(c) = '|';
+                    _add_visited(c + vec2::DOWN);
+                    _add_visited(c + vec2::UP);
+                }
+                else if (traces[1] && traces[3]) {
+                    get(c) = '-';
+                    _add_visited(c + vec2::RIGHT);
+                    _add_visited(c + vec2::LEFT);
+                }
+                else if (traces[0] && traces[1]) {
+                    get(c) = 'F';
+                    _add_visited(c + vec2::DOWN);
+                    _add_visited(c + vec2::RIGHT);
+                }
+                else if (traces[0] && traces[3]) {
+                    get(c) = '7';
+                    _add_visited(c + vec2::DOWN);
+                    _add_visited(c + vec2::LEFT);
+                }
+                else if (traces[1] && traces[2]) {
+                    get(c) = 'L';
+                    _add_visited(c + vec2::RIGHT);
+                    _add_visited(c + vec2::UP);
+                }
+                else if (traces[2] && traces[3]) {
+                    get(c) = 'J';
+                    _add_visited(c + vec2::UP);
+                    _add_visited(c + vec2::LEFT);
+                }
+            }
+
+            i8 closed[4];
+            i32 close_len = 0;
+            eval_closed(c, closed, close_len);
+            if (close_len == 2) {
+                if (closed[0] && closed[2]) {
+                    get(c) = '-';
+                    _add_visited(c + vec2::LEFT);
+                    _add_visited(c + vec2::RIGHT);
+                }
+                else if (closed[1] && closed[3]) {
+                    get(c) = '|';
+                    _add_visited(c + vec2::DOWN);
+                    _add_visited(c + vec2::UP);
+                }
+                else if (closed[0] && closed[1]) {
+                    get(c) = 'J';
+                    _add_visited(c + vec2::UP);
+                    _add_visited(c + vec2::LEFT);
+                }
+                else if (closed[0] && closed[3]) {
+                    get(c) = 'L';
+                    _add_visited(c + vec2::RIGHT);
+                    _add_visited(c + vec2::UP);
+                }
+                else if (closed[1] && closed[2]) {
+                    get(c) = '7';
+                    _add_visited(c + vec2::DOWN);
+                    _add_visited(c + vec2::LEFT);
+                }
+                else if (closed[2] && closed[3]) {
+                    get(c) = 'F';
+                    _add_visited(c + vec2::DOWN);
+                    _add_visited(c + vec2::RIGHT);
+                }
             }
         }
     }
@@ -80,6 +201,7 @@ i64 calc_print_time(char tile, vec2 pos) {
     else if (tile == '7') { base = 7; }
     else if (tile == 'L') { base = 11; }
     else if (tile == 'J') { base = 13; }
+    else if (tile == '#' || tile == '.') { base = 0; }
     else { assert(false && "Invalid tile sent to calc_print_time(...)!"); }
     
     i64 pos_factor = (pos.x * 1000) + pos.y;
@@ -95,13 +217,24 @@ i32 solve(strview input, char p1[ANS_SIZE], char p2[ANS_SIZE]) {
     printf("grid dims: (%i, %i)\n", dimensions.x, dimensions.y);
     
     Grid g { dimensions, input };
-    i8 is_open[4];
     for (i32 y = 0; y < g.ds.y; y++) {
         for (i32 x = 0; x < g.ds.y; x++) {
-            g.explore_coord({ x, y }, is_open);
-            printf("(%i, %i) -> [ d %i, r %i, u %i, l %i ]\n", x, y, is_open[0], is_open[1], is_open[2], is_open[3]);
+            vec2 pos = { x , y };
+
+            if (g.get(pos) == '.') {
+                g.flood_fill(pos);
+
+                for (i32 y = 0; y < g.ds.y; y++) {
+                    for (i32 x = 0; x < g.ds.y; x++) {
+                        printf("%c ", g.get({ x, y }));
+                    }
+                    printf("\n");
+                }
+                printf("---\n");
+            }
         }
     }
+
 
     u64 end = time_get_counter();
     f64 secs = time_elapsed_seconds(start, end);

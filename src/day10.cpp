@@ -122,60 +122,67 @@ i32 solve(strview input, char p1[ANS_SIZE], char p2[ANS_SIZE]) {
         printf("\n");
     }
     
-    Grid &current = grids[0];
-    i32 *dists = arr_init_fill<i32>(current.ds.x * current.ds.y, INT32_MAX);
-    vec2 *nexts = arr_init_fill<vec2>(current.ds.x * current.ds.y, { -1, -1 });
-    i8 *visited = arr_init_fill<i8>(current.ds.x * current.ds.y, 0);
-    
-    vec2 *Q = arr_init<vec2>();
-    for (i32 i = 0; i < arr_size(current.shelters); i++) {
-        i32 index = (current.shelters[i].y * current.ds.x) + current.shelters[i].x;
-        dists[index] = 0;
-        arr_push(&Q, current.shelters[i]);
-    }
-    i32 idx = 0;
-    
-    while (idx < arr_size(Q)) {
-        vec2 pos = Q[idx++];
-        i32 index = (pos.y * current.ds.x) + pos.x;
+    i64 sol1 = 1;
+    for (i32 i = 0; i < arr_size(grids); i++) {
+        Grid &current = grids[i];
+        i32 *dists = arr_init_fill<i32>(current.ds.x * current.ds.y, INT32_MAX);
+        vec2 *nexts = arr_init_fill<vec2>(current.ds.x * current.ds.y, { -1, -1 });
+        i8 *visited = arr_init_fill<i8>(current.ds.x * current.ds.y, 0);
         
-        if (visited[index]) {
-            continue;
+        vec2 *Q = arr_init<vec2>();
+        for (i32 i = 0; i < arr_size(current.shelters); i++) {
+            i32 index = (current.shelters[i].y * current.ds.x) + current.shelters[i].x;
+            dists[index] = 0;
+            arr_push(&Q, current.shelters[i]);
         }
-        visited[index] = 1;
+        i32 idx = 0;
         
-        for (i32 i = 0; i < 4; i++) {
-            vec2 target = pos + DIRS4[i];
-            i32 n = (target.y * current.ds.x) + target.x;
-            if (current.check_coord(target) && (current.get(target) == '.' || current.get(target) == '@') && dists[n] > dists[index]) {
-                dists[n] = dists[index] + 1;
-                nexts[n] = pos;
-                arr_push(&Q, target);
+        while (idx < arr_size(Q)) {
+            vec2 pos = Q[idx++];
+            i32 index = (pos.y * current.ds.x) + pos.x;
+            
+            if (visited[index]) {
+                continue;
+            }
+            visited[index] = 1;
+            
+            for (i32 i = 0; i < 4; i++) {
+                vec2 target = pos + DIRS4[i];
+                i32 n = (target.y * current.ds.x) + target.x;
+                if (current.check_coord(target) && (current.get(target) == '.' || current.get(target) == '@') && dists[n] > dists[index]) {
+                    dists[n] = dists[index] + 1;
+                    nexts[n] = pos;
+                    arr_push(&Q, target);
+                }
             }
         }
+        
+        i64 grid_result = 0;
+        for (i32 j = 0; j < arr_size(current.robots); j++) {
+            vec2 rob = current.robots[j];
+            i32 irob = (rob.y * current.ds.x) + rob.x;
+            printf("[Robot #%i] dist = %i\n", j, dists[irob]);
+            
+            grid_result += (i64)dists[irob];
+        }
+        printf("Total for grid #%i -> %lld\n", i, grid_result);
+        printf("---\n");
+        
+        sol1 *= grid_result;
+
+        arr_free(visited);
+        arr_free(nexts);
+        arr_free(dists);
     }
-    
-    vec2 rob0 = current.robots[0];
-    i32 irob0 = (rob0.y * current.ds.x) + rob0.x;
-    printf("dist = %i\n", dists[irob0]);
-    vec2 rob1 = current.robots[1];
-    i32 irob1 = (rob1.y * current.ds.x) + rob1.x;
-    printf("dist = %i\n", dists[irob1]);
-    vec2 rob2 = current.robots[2];
-    i32 irob2 = (rob2.y * current.ds.x) + rob2.x;
-    printf("dist = %i\n", dists[irob2]);
 
     u64 end = time_get_counter();
     f64 secs = time_elapsed_seconds(start, end);
     printf("\nTime spent: %.3lf ms\n", secs * 1000.0);
 
-    arr_free(visited);
-    arr_free(nexts);
-    arr_free(dists);
     arr_free(grids);
     arr_free(raw_regions);
 
-    print_res(p1, "%i", 0);
+    print_res(p1, "%lld", sol1);
     print_res(p2, "%i", 0);
     return 0;
 }

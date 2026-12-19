@@ -84,11 +84,7 @@ i32 solve(strview input, char p1[ANS_SIZE], char p2[ANS_SIZE]) {
         limit = std::max(limit, static_cast<i16>(next + 1));
     }
     
-    light *lights = arr_init<light>(limit);
-    arr_header(lights)->size = arr_cap(lights);
-    for (i32 i = 0; i < arr_size(lights); i++) {
-        lights[i].degree = 0;
-    }
+    light *lights = arr_init_fill<light>(limit, {});
 
     strview *lines = arr_init<strview>();
     sv_split(input, sv("\n"), &lines);
@@ -121,9 +117,7 @@ i32 solve(strview input, char p1[ANS_SIZE], char p2[ANS_SIZE]) {
     i32 side_len = sqrt(light_count);
     printf("Light num = %i; start corner %i\n", light_count, corner_idx);
    
-    vec2 *embeds = arr_init<vec2>(limit);
-    arr_header(embeds)->size = arr_cap(embeds);
-    std::fill(embeds, embeds + arr_size(embeds), vec2(-1, -1));
+    vec2 *embeds = arr_init_fill<vec2>(limit, { -1, -1 });
     
     hash_table<vec2, i32> pos2idx = hash_table<vec2, i32>::init();
     

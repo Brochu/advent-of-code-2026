@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <cassert>
 #include <cstdlib>
 #include <cstring>
@@ -28,6 +29,14 @@ void _arr_erase(void *arr, u64 i);
 
 #define _ARR_INIT_CAP 256
 template <typename T> T *arr_init(u64 capacity = _ARR_INIT_CAP) { return (T *)_arr_init(sizeof(T), capacity); }
+
+template <typename T>
+T *arr_init_fill(u64 count, std::type_identity_t<T> val) {
+    T *arr = arr_init<T>(count);
+    arr_header(arr)->size = count;
+    std::fill(arr, arr + count, val);
+    return arr;
+}
 
 template <typename T>
 void arr_push(T **a, std::type_identity_t<T> v) {

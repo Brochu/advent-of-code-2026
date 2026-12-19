@@ -123,17 +123,9 @@ i32 solve(strview input, char p1[ANS_SIZE], char p2[ANS_SIZE]) {
     }
     
     Grid &current = grids[0];
-    i32 *dists = arr_init<i32>(current.ds.x * current.ds.y);
-    arr_header(dists)->size = arr_cap(dists);
-    std::fill(dists, dists+arr_size(dists), INT32_MAX);
-
-    vec2 *nexts = arr_init<vec2>(current.ds.x * current.ds.y);
-    arr_header(nexts)->size = arr_cap(nexts);
-    std::fill(nexts, nexts+arr_size(nexts), vec2{ -1, -1 });
-    
-    i8 *visited = arr_init<i8>(current.ds.x * current.ds.y);
-    arr_header(visited)->size = arr_cap(visited);
-    std::fill(visited, visited+arr_size(visited), 0);
+    i32 *dists = arr_init_fill<i32>(current.ds.x * current.ds.y, INT32_MAX);
+    vec2 *nexts = arr_init_fill<vec2>(current.ds.x * current.ds.y, { -1, -1 });
+    i8 *visited = arr_init_fill<i8>(current.ds.x * current.ds.y, 0);
     
     vec2 *Q = arr_init<vec2>();
     for (i32 i = 0; i < arr_size(current.shelters); i++) {

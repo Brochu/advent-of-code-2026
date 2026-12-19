@@ -89,8 +89,7 @@ struct Matrix {
         m.var_count = var_count;
 
         u64 size = static_cast<u64>(m.rows) * m.cols;
-        m.vals = arr_init<double>(size);
-        std::fill(m.vals, m.vals + size, 0.0);
+        m.vals = arr_init_fill<double>(size, 0.0);
         return m;
     }
     
@@ -260,9 +259,7 @@ i32 solve(strview input, char p1[ANS_SIZE], char p2[ANS_SIZE]) {
     }
     assert(row <= m.rows);
     
-    i32 *row_pivots = arr_init<i32>(label_count);
-    arr_header(row_pivots)->size = arr_cap(row_pivots);
-    std::fill(row_pivots, row_pivots + arr_size(row_pivots), -1);
+    i32 *row_pivots = arr_init_fill<i32>(label_count, -1);
     gauss_jordan_elim(m, &row_pivots);
     
     i32 *shovel_idx = label_lut.get(sv("SHOVEL"));

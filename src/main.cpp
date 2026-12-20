@@ -136,6 +136,17 @@ strview sv_substr(strview str, u64 start, u64 len) {
     assert(len <= str.len - start);
     return { str.ptr + start, len };
 }
+
+strview sv_trim(strview str) {
+    while (str.len > 0 && is_space(str.ptr[0])) {
+        str.ptr++;
+        str.len--;
+    }
+    while (str.len > 0 && is_space(str.ptr[str.len - 1])) {
+        str.len--;
+    }
+    return str;
+}
 // -----------------------------------------------------------------------------
 // !! TIMER !!
 LARGE_INTEGER freq = { 0 };

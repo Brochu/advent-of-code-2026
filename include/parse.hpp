@@ -17,6 +17,10 @@ inline bool is_digit(char c) {
     return c >= '0' && c <= '9';
 }
 
+inline bool is_space(char c) {
+    return c == ' ' || (c >= '\t' && c <= '\r'); // \t \n \v \f \r
+}
+
 bool sv_eq(strview a, strview b);
 strview sv_find(strview haystack, strview needle);
 
@@ -27,3 +31,5 @@ bool sv_next_int(strview *str, i64 *out);
 
 strview sv_substr(strview str, u64 start);
 strview sv_substr(strview str, u64 start, u64 len);
+
+strview sv_trim(strview str);
